@@ -53,12 +53,4 @@ then
     set_field("Network_DST_Ip",   dst_ip);
     set_field("Network_DST_Port", to_string(grok("dstport=%{NUMBER:v}", msg, true, "v")["v"]));
     set_field("VPN_SRC_IP",       vpn_ip);
-
-    let dst_geo   = lookup("geolookup", dst_ip);
-    let vpn_geo   = lookup("geolookup", vpn_ip);
-
-    set_field("GEO_IP_DST", to_string(dst_geo["coordinates"]));
-    set_field("geo_ip_vpn", to_string(vpn_geo["coordinates"]));
-    let vpn_whois = lookup("whois", vpn_ip);
-    set_field("whois", to_string(vpn_whois["organization"]));
 end
