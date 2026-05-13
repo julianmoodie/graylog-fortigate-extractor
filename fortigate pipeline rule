@@ -1,0 +1,64 @@
+rule "FortiGate - Extract Key=Value Fields"
+when
+    has_field("message") AND
+    contains(to_string($message.message), "devid=\"FGT")
+then
+    let msg = to_string($message.message);
+
+    set_field("fg_devid",                to_string(grok("devid=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("Network_Event_DeviceName",to_string(grok("devname=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_logid",                to_string(grok("logid=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_type",                 to_string(grok("type=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("Network_Event_Category",  to_string(grok("subtype=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_eventtype",            to_string(grok("eventtype=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_level",                to_string(grok("level=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("Network_Event_Sev",       to_string(grok("level=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_vd",                   to_string(grok("vd=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_logdesc",              to_string(grok("logdesc=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("network_action_taken",    to_string(grok("action=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_service",              to_string(grok("service=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_srcintf",              to_string(grok("srcintf=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_dstintf",              to_string(grok("dstintf=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("geo_cn_vpn",              to_string(grok("srccountry=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_dstcountry",           to_string(grok("dstcountry=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_hostname",             to_string(grok("hostname=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_url",                  to_string(grok("url=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_profile",              to_string(grok("profile=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_reqtype",              to_string(grok("reqtype=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_direction",            to_string(grok("direction=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_catdesc",              to_string(grok("catdesc=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_crlevel",              to_string(grok("crlevel=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_tunneltype",           to_string(grok("tunneltype=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_user",                 to_string(grok("user=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_group",                to_string(grok("group=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_reason",               to_string(grok("reason=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_attack",               to_string(grok("attack=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("Network_EventName",       to_string(grok("msg=\"%{DATA:v}\"", msg, true, "v")["v"]));
+    set_field("fg_eventtime",            to_string(grok("eventtime=%{NUMBER:v}", msg, true, "v")["v"]));
+    set_field("fg_policyid",             to_string(grok("policyid=%{NUMBER:v}", msg, true, "v")["v"]));
+    set_field("fg_sessionid",            to_string(grok("sessionid=%{NUMBER:v}", msg, true, "v")["v"]));
+    set_field("fg_proto",                to_string(grok("proto=%{NUMBER:v}", msg, true, "v")["v"]));
+    set_field("fg_srcport",              to_string(grok("srcport=%{NUMBER:v}", msg, true, "v")["v"]));
+    set_field("fg_dstport",              to_string(grok("dstport=%{NUMBER:v}", msg, true, "v")["v"]));
+    set_field("fg_sentbyte",             to_string(grok("sentbyte=%{NUMBER:v}", msg, true, "v")["v"]));
+    set_field("fg_rcvdbyte",             to_string(grok("rcvdbyte=%{NUMBER:v}", msg, true, "v")["v"]));
+    set_field("fg_cat",                  to_string(grok("cat=%{NUMBER:v}", msg, true, "v")["v"]));
+    set_field("fg_tunnelid",             to_string(grok("tunnelid=%{NUMBER:v}", msg, true, "v")["v"]));
+
+    let src_ip = to_string(grok("srcip=%{IP:v}", msg, true, "v")["v"]);
+    let dst_ip = to_string(grok("dstip=%{IP:v}", msg, true, "v")["v"]);
+    let vpn_ip = to_string(grok("remip=%{IPORHOST:v}", msg, true, "v")["v"]);
+
+    set_field("Network_DST_Src",  src_ip);
+    set_field("Network_DST_Ip",   dst_ip);
+    set_field("Network_DST_Port", to_string(grok("dstport=%{NUMBER:v}", msg, true, "v")["v"]));
+    set_field("VPN_SRC_IP",       vpn_ip);
+
+    let dst_geo   = lookup("geolookup", dst_ip);
+    let vpn_geo   = lookup("geolookup", vpn_ip);
+
+    set_field("GEO_IP_DST", to_string(dst_geo["coordinates"]));
+    set_field("geo_ip_vpn", to_string(vpn_geo["coordinates"]));
+    let vpn_whois = lookup("whois", vpn_ip);
+    set_field("whois", to_string(vpn_whois["organization"]));
+end
